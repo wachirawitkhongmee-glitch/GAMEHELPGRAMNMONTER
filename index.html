@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElderMove - สวนสุขภาพดิจิทัลสำหรับผู้สูงอายุ</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&family=Outfit:wght@400;700&display=swap"
+        rel="stylesheet">
+
+    <!-- MediaPipe Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Header: Level & Progress -->
+        <header class="glass-header">
+            <div class="logo">🌸 ElderMove</div>
+            <div class="user-info">
+                <div class="level-badge">
+                    <span class="label">ระดับ</span>
+                    <span id="current-level">1</span>
+                </div>
+                <div class="exp-bar-wrapper">
+                    <div class="exp-bar">
+                        <div id="exp-fill"></div>
+                    </div>
+                    <span id="exp-text">EXP: 0/50</span>
+                </div>
+                <div class="currency">🪙 <span id="coin-count">0</span></div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Left: Interaction & Instructor -->
+            <section class="action-panel">
+                <div class="instructor-card glass-card">
+                    <h3>ท่าที่กำลังฝึก</h3>
+                    <div id="instructor-container">
+                        <canvas id="instructor-canvas"></canvas>
+                        <div id="demo-overlay" class="hidden">สาธิตท่าทาง...</div>
+                    </div>
+                    <p id="instruction-text">เตรียมความพร้อม... แล้วเริ่มขยับนะคะ</p>
+                </div>
+
+                <div class="mode-selector glass-card">
+                    <h3>เลือกท่ากายภาพ</h3>
+                    <div id="mode-buttons">
+                        <!-- Buttons injected by script.js -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Center: Camera & Feedback -->
+            <section class="vison-panel">
+                <div class="camera-card">
+                    <video id="input-video" playsinline hidden></video>
+                    <canvas id="output-canvas"></canvas>
+
+                    <div id="tracking-status" class="status-badge">กำลังเตรียมระบบ...</div>
+
+                    <div class="feedback-overlay">
+                        <div class="accuracy-indicator">
+                            <svg class="progress-ring" width="120" height="120">
+                                <circle class="progress-ring__circle-bg" stroke="#e2e8f0" stroke-width="8"
+                                    fill="transparent" r="52" cx="60" cy="60" />
+                                <circle id="accuracy-ring" class="progress-ring__circle" stroke="#22c55e"
+                                    stroke-width="8" fill="transparent" r="52" cx="60" cy="60" />
+                            </svg>
+                            <span id="accuracy-percent">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="counter-card glass-card">
+                    <div class="rep-box">
+                        <span class="label">เป้าหมาย: <span id="rep-goal">10</span> ครั้ง</span>
+                        <div class="rep-progress-container">
+                            <span id="rep-count-text">0 / 10</span>
+                            <div class="rep-progress-bg">
+                                <div id="rep-progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="star-container"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer: Safety & Controls -->
+        <footer class="glass-footer">
+            <div class="safety-toggle">
+                <label class="switch">
+                    <input type="checkbox" id="voice-toggle" checked>
+                    <span class="slider round"></span>
+                </label>
+                <span>เปิดเสียงแนะนำ</span>
+            </div>
+
+            <div class="main-controls">
+                <div class="btn-container-centered">
+                    <button id="btn-start" class="btn-start-premium">
+                        <span class="icon">▶</span> เริ่มออกกำลังกาย
+                    </button>
+                    <button id="btn-stop" class="btn-danger hidden">หยุดพัก</button>
+                </div>
+            </div>
+
+            <div class="safety-tip">
+                💡 <span id="safety-msg">ระวังลื่น และอย่าหักโหมนะคะ</span>
+            </div>
+        </footer>
+
+        <!-- Modals -->
+        <div id="result-modal-v2" class="modal hidden">
+            <div class="modal-content glass-card animate-pop">
+                <div id="confetti-anchor"></div>
+                <h1 id="result-title">ทำครบแล้ว! เยี่ยมมาก 🎉</h1>
+                <div class="result-body">
+                    <div class="result-stats-grid">
+                        <div class="res-item">
+                            <span class="res-label">จำนวนครั้ง</span>
+                            <span id="res-reps" class="res-value">0</span>
+                        </div>
+                        <div class="res-item">
+                            <span class="res-label">ความแม่นยำ</span>
+                            <span id="res-accuracy" class="res-value">0%</span>
+                        </div>
+                        <div class="res-item">
+                            <span class="res-label">เกณฑ์</span>
+                            <span id="res-grade" class="res-value">ดีมาก</span>
+                        </div>
+                    </div>
+                    <p id="res-feedback">ฝึกฝนต่อไปเพื่อสุขภาพที่แข็งแรงนะคะ!</p>
+                </div>
+                <div class="modal-actions">
+                    <button id="btn-continue" class="btn-primary">ทำต่ออีกนิด</button>
+                    <button id="btn-rest" class="btn-secondary">พักก่อนนะคะ</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="level-modal" class="modal hidden">
+            <div class="modal-content glass-card animate-pop">
+                <div class="confetti">✨🎉✨</div>
+                <h2>ยินดีด้วยค่ะ!</h2>
+                <div class="level-circle"><span id="new-level">2</span></div>
+                <p id="unlock-msg">ปลดล็อกท่าใหม่แล้ว!</p>
+                <button onclick="document.getElementById('level-modal').classList.add('hidden')"
+                    class="btn-primary">ยอดเยี่ยม!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="math.js"></script>
+    <script src="storage.js"></script>
+    <script src="progression.js"></script>
+    <script src="exercises.js"></script>
+    <script src="tracking.js"></script>
+    <script src="game.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
